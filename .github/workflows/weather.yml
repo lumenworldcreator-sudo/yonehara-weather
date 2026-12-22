@@ -1,0 +1,35 @@
+name: 米原の天気
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: weather
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 update.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add now.txt
+          git diff --cached --quiet || (git commit -m "天気を更新" && git push)
+      - uses: actions/configure-pages@v5
+      - run: |
+          mkdir -p public
+          cp now.txt public/
+          printf '%s\n' '<!doctype html><html lang="ja"><meta charset="utf-8"><title>米原の天気</title><h1>米原の天気</h1><p><a href="now.txt">now.txt</a></p><p>Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).</p></html>' > public/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
